@@ -38,6 +38,13 @@
 .EXAMPLE
     .\CorelDRAW-Cleaner.ps1 -Mode Full -Version 2022 -DryRun
     预演清理 2022，不做实际改动
+
+.NOTES
+    作者  : WOSAI STUDIO@穿山阅海
+    仓库  : https://github.com/xujianjian2004/CorelDRAW-Cleaner
+    反馈  : 仓库 Issues，或 QQ 群「穿山阅海 AI 交流群」981188085
+    许可证: MIT License (Copyright (c) 2026 WOSAI STUDIO)
+    说明  : 脚本内的 $script:ToolVersion 必须与打包版本一致，构建脚本会校验。
 #>
 
 #requires -Version 5.1
@@ -56,6 +63,13 @@ param(
 
 $ErrorActionPreference = 'Continue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+
+# ============ 作者与版本信息 ============
+# ToolVersion 需与 GitHub Release 的 tag 一致；build\Build-Release.ps1 会校验，不一致直接构建失败。
+$script:ToolVersion = '1.1.1'
+$script:Author      = 'WOSAI STUDIO@穿山阅海'
+$script:RepoUrl     = 'https://github.com/xujianjian2004/CorelDRAW-Cleaner'
+$script:LicenseName = 'MIT License'
 
 # ============ 版本映射表 ============
 # N = 注册表内部版本号, Y = 市场年份/代号, T = 可用于匹配的字符串 token
@@ -148,6 +162,19 @@ $script:VersionMajor = Get-VersionMajor $Version
 # ============ 基础输出 / 日志 ============
 function Write-Log {
     param([string]$Message, [string]$Level = 'INFO')
+    # 首次写日志时先落一个带署名的文件头，方便用户把日志发到群里排查
+    if (-not $script:LogHeaderWritten -and $script:LogPath) {
+        $script:LogHeaderWritten = $true
+        $header = @(
+            ('=' * 70),
+            ("  CorelDRAW 安装与卸载清理工具 v{0}" -f $script:ToolVersion),
+            ("  作者: {0}" -f $script:Author),
+            ("  仓库: {0}" -f $script:RepoUrl),
+            ("  许可证: {0}" -f $script:LicenseName),
+            ('=' * 70)
+        ) -join "`r`n"
+        Add-Content -LiteralPath $script:LogPath -Value $header -Encoding UTF8 -ErrorAction SilentlyContinue
+    }
     $line = '[{0}] [{1}] {2}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Level, $Message
     Add-Content -LiteralPath $script:LogPath -Value $line -Encoding UTF8 -ErrorAction SilentlyContinue
 }
@@ -1092,6 +1119,13 @@ function Main {
     }
 
     Write-Section 'CorelDRAW 安装与卸载清理工具'
+    foreach ($bannerLine in @(
+            ("作者: {0}" -f $script:Author),
+            ("仓库: {0}" -f $script:RepoUrl),
+            ("版本: v{0} · {1}" -f $script:ToolVersion, $script:LicenseName))) {
+        Write-Host ("  $bannerLine") -ForegroundColor DarkGray
+        Write-Log $bannerLine
+    }
     Write-Info ("日志: {0}" -f $script:LogPath)
     if ($script:DryRun) { Write-Warn '预演模式 (-DryRun)：不会实际删除任何内容。' }
     if ($script:Aggressive) { Write-Warn '彻底模式 (-Aggressive)：会删除所有 Corel 残留，可能影响其它 Corel 产品！' }

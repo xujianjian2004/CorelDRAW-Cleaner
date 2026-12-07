@@ -47,6 +47,21 @@ foreach ($f in @($launcher, $readme)) {
     if (-not (Test-Path $f)) { throw "Required file not found: $f" }
 }
 
+# Version guard: the constant inside the script feeds the console banner and the log
+# header, the -Version parameter feeds the exe metadata. They must agree on every release.
+$versionPattern = '(?m)^' + [regex]::Escape('$script:ToolVersion') + "\s*=\s*'([^']*)'"
+$scriptText = Get-Content -LiteralPath $scriptPath -Raw -Encoding UTF8
+if ($scriptText -match $versionPattern) {
+    $toolVersion = $Matches[1]
+    if ($toolVersion -ne $Version) {
+        $msg = 'Version mismatch: -Version {0} but CorelDRAW-Cleaner.ps1 declares {1}. Update $script:ToolVersion in the script before tagging.' -f $Version, $toolVersion
+        throw $msg
+    }
+    Write-Host "[0/4] Version check: $toolVersion (script and build agree)"
+} else {
+    throw 'Could not find $script:ToolVersion in CorelDRAW-Cleaner.ps1.'
+}
+
 # Optional branding assets: exe icon and licence shipped with the portable package.
 $iconFile = Join-Path $repoRoot 'public\icon.ico'
 $licenseFile = Join-Path $repoRoot 'LICENSE'
