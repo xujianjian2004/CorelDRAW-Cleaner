@@ -100,7 +100,17 @@ public static class CorelCleanerNative {
 '@
     $script:PendingDeleteSupported = $true
 } catch { }
-$script:RootDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+# 运行目录：脚本直接运行时用 $PSScriptRoot；被 PS2EXE 编译成 exe 后 $PSScriptRoot 为空，
+# 退回 exe 自身路径（$ScriptRoot 由 PS2EXE 注入）；两者都拿不到时用当前目录。
+$script:RootDir = if ($PSScriptRoot) {
+    $PSScriptRoot
+} elseif ($MyInvocation.MyCommand.Path) {
+    Split-Path -Parent $MyInvocation.MyCommand.Path
+} elseif (Get-Variable -Name ScriptRoot -Scope Script -ErrorAction SilentlyContinue) {
+    $script:ScriptRoot
+} else {
+    (Get-Location).Path
+}
 $script:LogPath = Join-Path $script:RootDir ("CorelDRAW-Cleaner-{0:yyyyMMdd}.log" -f (Get-Date))
 $script:BackupRoot = if ($BackupPath) { $BackupPath } else { Join-Path $script:RootDir 'Backup' }
 
@@ -1065,11 +1075,18 @@ function Main {
                 if ($_.Value -is [System.Management.Automation.SwitchParameter]) { '-' + $_.Key }
                 else { '-{0} "{1}"' -f $_.Key, $_.Value }
             }
-            $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"{0}"' -f $PSCommandPath)) + $pairs
-            Start-Process -FilePath 'powershell.exe' -ArgumentList $argList -Verb RunAs -ErrorAction Stop
+            if ($PSCommandPath) {
+                # 以 .ps1 方式运行：用 powershell.exe 重新启动脚本
+                $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"{0}"' -f $PSCommandPath)) + $pairs
+                Start-Process -FilePath 'powershell.exe' -ArgumentList $argList -Verb RunAs -ErrorAction Stop
+            } else {
+                # 已被 PS2EXE 编译成 exe：直接以管理员身份重启自身
+                $selfExe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+                Start-Process -FilePath $selfExe -ArgumentList $pairs -Verb RunAs -ErrorAction Stop
+            }
             return
         } catch {
-            Write-Err '无法自动提权，请右键 -> 以管理员身份运行本脚本。'
+            Write-Err '无法自动提权，请右键 -> 以管理员身份运行本工具。'
             return
         }
     }

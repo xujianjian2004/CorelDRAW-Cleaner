@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build, e.g. 1.0.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          set -e
+          if [ "${{ github.event_name }}" = "push" ]; then
+            v="${GITHUB_REF_NAME#v}"
+          else
+            v="${{ github.event.inputs.version }}"
+          fi
+          if [ -z "$v" ]; then v="0.0.0"; fi
+          echo "resolved version: $v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Build artifacts (exe + zip + SHA256)
+        shell: powershell
+        run: |
+          .\build\Build-Release.ps1 -Version '${{ steps.ver.outputs.version }}'
+
+      - name: Verify artifacts
+        shell: powershell
+        run: |
+          Get-ChildItem .\dist | Format-Table Name, Length
+          if (-not (Test-Path .\dist\CorelDRAW-Cleaner.exe)) { throw 'exe missing' }
+          if (-not (Test-Path .\dist\SHA256SUMS.txt)) { throw 'checksums missing' }
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CorelDRAW-Cleaner-v${{ steps.ver.outputs.version }}
+          path: dist/*
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/CorelDRAW-Cleaner.exe
+            dist/CorelDRAW-Cleaner-v*.zip
+            dist/SHA256SUMS.txt
+          generate_release_notes: true
+          body: |
+            ### 下载
+
+            | 文件 | 适用场景 |
+            |---|---|
+            | `CorelDRAW-Cleaner.exe` | 双击即用（带 UAC 提权清单，免 `.cmd` 启动器） |
+            | `CorelDRAW-Cleaner-v*.zip` | 便携包：`.ps1` + `.cmd` + `README.md`，源码可见，适合不信任 exe 的用户 |
+            | `SHA256SUMS.txt` | 校验值，`certutil -hashfile <文件> SHA256` 比对 |
+
+            ### 说明
+
+            - exe 由 PS2EXE 编译，内含明文 PowerShell 脚本（可用 `CorelDRAW-Cleaner.exe -extract:out.ps1` 还原），非加密保护。
+            - 未做代码签名，首次运行可能出现 SmartScreen「未知发布者」提示，选择「更多信息 → 仍要运行」。
+            - 建议先跑 `-DryRun` 预演；删除操作前工具会自动导出注册表到 `Backup\<时间戳>\`。

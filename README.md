@@ -4,6 +4,20 @@
 
 基于 **Corel 官方知识库** 整理的 Windows 工具，覆盖 X3 ~ 2026 全系列的彻底卸载、残留清理与安装失败修复。
 
+## 下载
+
+到 [Releases](https://github.com/xujianjian2004/CorelDRAW-Cleaner/releases) 下载任意一种：
+
+| 文件 | 说明 |
+|---|---|
+| `CorelDRAW-Cleaner.exe` | 单文件双击运行，内置 UAC 提权清单，自动请求管理员权限（无需 `.cmd` 启动器） |
+| `CorelDRAW-Cleaner-v*.zip` | 便携包：`.ps1` + `以管理员身份运行.cmd` + `README.md`，源码完全可见，适合不信任 exe 的用户 |
+| `SHA256SUMS.txt` | 校验值，用 `certutil -hashfile <文件> SHA256` 比对 |
+
+exe 由 **PS2EXE** 编译，**脚本以明文内嵌**（`CorelDRAW-Cleaner.exe -extract:out.ps1` 可还原），不是加密壳；未做代码签名，首次运行可能出现 SmartScreen「未知发布者」，选择「更多信息 → 仍要运行」即可。
+
+> 命令行参数在 exe 下同样可用，例如 `CorelDRAW-Cleaner.exe -Mode Full -Version 2026 -DryRun`。
+
 ## 四步彻底卸载法（与工具功能对应）
 
 | 步骤 | 官方要求 | 工具对应功能 |
@@ -21,6 +35,8 @@
 |---|---|
 | `以管理员身份运行.cmd` | 双击运行，自动请求管理员权限，中文交互菜单 |
 | `CorelDRAW-Cleaner.ps1` | 主程序（PowerShell 5.1+），支持命令行参数 |
+| `build\Build-Release.ps1` | 构建脚本：编译 exe + 打 zip + 生成 SHA256SUMS（本地/CI 共用） |
+| `.github\workflows\release.yml` | 推 `v*` tag 自动构建并发布 Release |
 | `Backup\` | 注册表备份目录（运行后生成） |
 | `CorelDRAW-Cleaner-YYYYMMDD.log` | 操作日志 |
 
@@ -68,6 +84,20 @@ powershell.exe -ExecutionPolicy Bypass -File .\CorelDRAW-Cleaner.ps1 -Mode VCRed
 | `-AutoConfirm` | 开关 | 跳过所有确认提示 |
 | `-BackupPath` | 路径 | 自定义注册表备份目录 |
 | `-SkipBackup` | 开关 | 跳过自动备份（不推荐） |
+
+## 从源码构建 exe / 便携包
+
+需要 PowerShell 5.1+ 与 `ps2exe` 模块（缺失时构建脚本会自动从 PSGallery 安装）。
+
+```powershell
+# 一次产出 dist\CorelDRAW-Cleaner.exe + dist\CorelDRAW-Cleaner-v1.0.0.zip + dist\SHA256SUMS.txt
+powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.0.0
+
+# 只打便携包（不编译 exe）
+powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.0.0 -NoExe
+```
+
+**发版流程**：改好代码 → `git tag v1.0.0` → `git push origin v1.0.0`，GitHub Actions（`windows-latest`）会自动编译 exe、打包 zip、生成校验值并创建 Release（三个附件）。也可在 Actions 页面手动 `Run workflow` 只构建不发布。
 
 ## 关于 Visual C++ 2017 运行库（检索复核结论）
 

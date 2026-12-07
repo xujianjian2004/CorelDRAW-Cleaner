@@ -1,0 +1,7 @@
+# Windows 批处理/脚本按 CRLF 检出，避免 .cmd 在部分环境下解析异常
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+*.yml  text eol=lf
+*.md   text eol=lf
+*.exe  binary
+*.zip  binary

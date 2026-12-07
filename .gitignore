@@ -3,6 +3,10 @@ Backup/
 *.reg
 *.log
 
+# 构建产物
+dist/
+build/pkg/
+
 # 本地工作区数据
 .workbuddy/
 
