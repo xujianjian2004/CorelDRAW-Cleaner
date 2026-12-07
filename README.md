@@ -1,6 +1,14 @@
-# CorelDRAW 安装与卸载清理工具
-作者：WOSAI STUDIO@穿山阅海
-仓库：https://github.com/xujianjian2004/CorelDRAW-Cleaner
+<p align="center">
+  <img src="public/logo.png" width="112" alt="CorelDRAW Cleaner">
+</p>
+
+<h1 align="center">CorelDRAW 安装与卸载清理工具</h1>
+
+<p align="center">
+  WOSAI STUDIO@穿山阅海 ·
+  <a href="https://github.com/xujianjian2004/CorelDRAW-Cleaner/releases">下载</a> ·
+  MIT License
+</p>
 
 基于 **Corel 官方知识库** 整理的 Windows 工具，覆盖 X3 ~ 2026 全系列的彻底卸载、残留清理与安装失败修复。
 
@@ -11,7 +19,7 @@
 | 文件 | 说明 |
 |---|---|
 | `CorelDRAW-Cleaner.exe` | 单文件双击运行，内置 UAC 提权清单，自动请求管理员权限（无需 `.cmd` 启动器） |
-| `CorelDRAW-Cleaner-v*.zip` | 便携包：`.ps1` + `以管理员身份运行.cmd` + `README.md`，源码完全可见，适合不信任 exe 的用户 |
+| `CorelDRAW-Cleaner-v*.zip` | 便携包：`.ps1` + `以管理员身份运行.cmd` + `README.md` + `LICENSE`，源码完全可见，适合不信任 exe 的用户 |
 | `SHA256SUMS.txt` | 校验值，用 `certutil -hashfile <文件> SHA256` 比对 |
 
 exe 由 **PS2EXE** 编译，**脚本以明文内嵌**（`CorelDRAW-Cleaner.exe -extract:out.ps1` 可还原），不是加密壳；未做代码签名，首次运行可能出现 SmartScreen「未知发布者」，选择「更多信息 → 仍要运行」即可。
@@ -37,6 +45,8 @@ exe 由 **PS2EXE** 编译，**脚本以明文内嵌**（`CorelDRAW-Cleaner.exe -
 | `CorelDRAW-Cleaner.ps1` | 主程序（PowerShell 5.1+），支持命令行参数 |
 | `build\Build-Release.ps1` | 构建脚本：编译 exe + 打 zip + 生成 SHA256SUMS（本地/CI 共用） |
 | `.github\workflows\release.yml` | 推 `v*` tag 自动构建并发布 Release |
+| `public\` | 图标与品牌素材：`icon.ico`（exe 图标）、`logo.*`、QQ 群/微信二维码 |
+| `LICENSE` | MIT 许可证 |
 | `Backup\` | 注册表备份目录（运行后生成） |
 | `CorelDRAW-Cleaner-YYYYMMDD.log` | 操作日志 |
 
@@ -91,10 +101,10 @@ powershell.exe -ExecutionPolicy Bypass -File .\CorelDRAW-Cleaner.ps1 -Mode VCRed
 
 ```powershell
 # 一次产出 dist\CorelDRAW-Cleaner.exe + dist\CorelDRAW-Cleaner-v1.0.0.zip + dist\SHA256SUMS.txt
-powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.0.0
+powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.1.0
 
 # 只打便携包（不编译 exe）
-powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.0.0 -NoExe
+powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.1.0 -NoExe
 ```
 
 **发版流程**：改好代码 → `git tag v1.0.0` → `git push origin v1.0.0`，GitHub Actions（`windows-latest`）会自动编译 exe、打包 zip、生成校验值并创建 Release（三个附件）。也可在 Actions 页面手动 `Run workflow` 只构建不发布。
@@ -148,5 +158,23 @@ VC++ 出现在以下两种**特定场景**：
 - Corel KB 131017 — Entry Point Not Found (DLL/MSVCP Corruption)：VC++ 排错流程
 - CorelDRAW 官方用户指南 — "Uninstall CorelDRAW Graphics Suite"
 - Microsoft Learn — Redistributing Visual C++ Files
+
+## 交流与反馈
+
+遇到清理不干净、误删、提权失败等问题，欢迎来群里反馈（附上日志 `CorelDRAW-Cleaner-YYYYMMDD.log` 会更快定位）。
+
+<p align="center">
+  <img src="public/QQ群.webp" width="290" alt="QQ 群：穿山阅海 AI 交流群 981188085">
+  &nbsp;&nbsp;&nbsp;
+  <img src="public/微信号.webp" width="290" alt="微信搜一搜：穿山阅海">
+</p>
+
+<p align="center">
+  QQ 群：穿山阅海 AI 交流群 · 981188085 &nbsp;|&nbsp; 微信搜一搜：穿山阅海
+</p>
+
+## 许可证
+
+[MIT](LICENSE) © 2026 WOSAI STUDIO
 
 > 删除这些文件和注册表项可能影响其它 Corel 产品；卸载 VC++ 运行库会影响大量其它软件。请根据实际场景选择模式，并在操作前做好备份。

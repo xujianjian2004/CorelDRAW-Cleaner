@@ -75,3 +75,4 @@ jobs:
             - exe 由 PS2EXE 编译，内含明文 PowerShell 脚本（可用 `CorelDRAW-Cleaner.exe -extract:out.ps1` 还原），非加密保护。
             - 未做代码签名，首次运行可能出现 SmartScreen「未知发布者」提示，选择「更多信息 → 仍要运行」。
             - 建议先跑 `-DryRun` 预演；删除操作前工具会自动导出注册表到 `Backup\<时间戳>\`。
+            - 本项目以 [MIT 许可证](https://github.com/xujianjian2004/CorelDRAW-Cleaner/blob/main/LICENSE) 发布，便携包内附 `LICENSE`。

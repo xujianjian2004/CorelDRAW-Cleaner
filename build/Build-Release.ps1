@@ -47,6 +47,10 @@ foreach ($f in @($launcher, $readme)) {
     if (-not (Test-Path $f)) { throw "Required file not found: $f" }
 }
 
+# Optional branding assets: exe icon and licence shipped with the portable package.
+$iconFile = Join-Path $repoRoot 'public\icon.ico'
+$licenseFile = Join-Path $repoRoot 'LICENSE'
+
 # ---------------------------------------------------------------- workspace
 if (Test-Path $OutDir) { Remove-Item -LiteralPath $OutDir -Recurse -Force }
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
@@ -59,6 +63,11 @@ Write-Host "[1/4] Staging portable package"
 Copy-Item -LiteralPath $scriptPath -Destination $pkgDir
 Copy-Item -LiteralPath $launcher   -Destination $pkgDir
 Copy-Item -LiteralPath $readme     -Destination $pkgDir
+if (Test-Path $licenseFile) {
+    Copy-Item -LiteralPath $licenseFile -Destination $pkgDir
+} else {
+    Write-Warning 'LICENSE not found, portable package will ship without it.'
+}
 
 # ---------------------------------------------------------------- exe
 $exePath = Join-Path $OutDir 'CorelDRAW-Cleaner.exe'
@@ -88,6 +97,11 @@ if (-not $NoExe) {
         version     = $Version
     }
     # NOTE: title/description carry non-ASCII text; keep them through .NET, not the console.
+    if (Test-Path $iconFile) {
+        $ps2exeArgs['iconFile'] = $iconFile
+    } else {
+        Write-Warning 'public\icon.ico not found, exe will keep the default icon.'
+    }
     Invoke-PS2EXE @ps2exeArgs
     if (-not (Test-Path $exePath)) { throw 'PS2EXE did not produce the expected exe.' }
 } else {
