@@ -1,0 +1,8 @@
+# 运行工具后生成的注册表备份与日志（含本机系统信息，不应提交到仓库）
+Backup/
+*.reg
+*.log
+
+# Windows 杂项
+Thumbs.db
+desktop.ini
