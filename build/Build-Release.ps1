@@ -114,7 +114,8 @@ $lines = foreach ($t in $targets) {
     $h = (Get-FileHash -LiteralPath $t -Algorithm SHA256).Hash.ToLower()
     '{0}  {1}' -f $h, (Split-Path -Leaf $t)
 }
-Set-Content -LiteralPath $sums -Value $lines -Encoding ASCII
+# 强制 LF：保证 Git Bash / WSL 的 `sha256sum -c` 也能直接校验（Windows certutil 不受影响）
+[System.IO.File]::WriteAllText($sums, (($lines -join "`n") + "`n"), [System.Text.ASCIIEncoding]::new())
 
 Write-Host ''
 Write-Host 'Build finished:'
