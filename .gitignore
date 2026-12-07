@@ -1,7 +1,10 @@
-# 运行工具后生成的注册表备份与日志（含本机系统信息，不应提交到仓库）
+# 工具自身运行时产物
 Backup/
 *.reg
 *.log
+
+# 本地工作区数据
+.workbuddy/
 
 # Windows 杂项
 Thumbs.db
