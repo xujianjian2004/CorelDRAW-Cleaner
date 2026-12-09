@@ -66,7 +66,7 @@ try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
 # ============ 作者与版本信息 ============
 # ToolVersion 需与 GitHub Release 的 tag 一致；build\Build-Release.ps1 会校验，不一致直接构建失败。
-$script:ToolVersion = '1.2.0'
+$script:ToolVersion = '1.2.1'
 $script:Author      = 'WOSAI STUDIO@穿山阅海'
 $script:RepoUrl     = 'https://github.com/xujianjian2004/CorelDRAW-Cleaner'
 $script:LicenseName = 'MIT License'

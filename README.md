@@ -119,14 +119,14 @@ powershell.exe -ExecutionPolicy Bypass -File .\CorelDRAW-Cleaner.ps1 -Mode VCRed
 需要 PowerShell 5.1+ 与 `ps2exe` 模块（缺失时构建脚本会自动从 PSGallery 安装）。
 
 ```powershell
-# 一次产出 dist\CorelDRAW-Cleaner.exe + dist\CorelDRAW-Cleaner-v1.0.0.zip + dist\SHA256SUMS.txt
-powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.2.0
+# 一次产出 dist\CorelDRAW-Cleaner.exe + dist\CorelDRAW-Cleaner-v1.2.1.zip + dist\SHA256SUMS.txt
+powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.2.1
 
 # 只打便携包（不编译 exe）
-powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.2.0 -NoExe
+powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.2.1 -NoExe
 ```
 
-**发版流程**：改好代码 → `git tag v1.1.1` → `git push origin v1.1.1`，GitHub Actions（`windows-latest`）会自动编译 exe、打包 zip、生成校验值并创建 Release（三个附件）。也可在 Actions 页面手动 `Run workflow` 只构建不发布。
+**发版流程**：改好代码 → `git tag v1.2.1` → `git push origin v1.2.1`，GitHub Actions（`windows-latest`）会自动编译 exe、打包 zip、生成校验值并创建 Release（三个附件）。也可在 Actions 页面手动 `Run workflow` 只构建不发布。
 
 > 构建脚本会校验脚本内的 `$script:ToolVersion` 与 `-Version` 参数是否一致（它同时决定启动横幅、日志头与 exe 文件属性），不一致直接报错，避免版本信息互相矛盾。
 

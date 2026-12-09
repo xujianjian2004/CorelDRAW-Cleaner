@@ -6,11 +6,11 @@
 .DESCRIPTION
     Produces, into -OutDir:
       * CorelDRAW-Cleaner.exe          compiled with PS2EXE (requires admin manifest)
-      * CorelDRAW-Cleaner-v<ver>.zip   portable package (.ps1 + launcher + README)
+      * CorelDRAW-Cleaner-v<ver>.zip   portable package (.ps1 + launcher + README + LICENSE)
       * SHA256SUMS.txt                 checksums for both files
 
     Used by .github/workflows/release.yml; can also be run locally:
-        powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.0.0
+        powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.2.1
 
 .PARAMETER Version
     Version stamped into the exe metadata and the zip file name.
@@ -23,7 +23,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = '1.0.0',
+    [string]$Version = '1.2.1',
     [string]$OutDir,
     [switch]$NoExe
 )
