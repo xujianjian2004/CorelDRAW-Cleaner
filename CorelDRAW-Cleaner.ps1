@@ -66,7 +66,7 @@ try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
 # ============ 作者与版本信息 ============
 # ToolVersion 需与 GitHub Release 的 tag 一致；build\Build-Release.ps1 会校验，不一致直接构建失败。
-$script:ToolVersion = '1.1.1'
+$script:ToolVersion = '1.2.0'
 $script:Author      = 'WOSAI STUDIO@穿山阅海'
 $script:RepoUrl     = 'https://github.com/xujianjian2004/CorelDRAW-Cleaner'
 $script:LicenseName = 'MIT License'
@@ -95,6 +95,8 @@ $VERSION_INFO = @(
 # ============ 全局状态 ============
 $script:VersionFilter = $Version
 $script:VersionTokens = @()
+$script:VersionChoices = @()     # 已安装版本列表（交互菜单用）
+$script:VersionPrompted = $false # 交互菜单是否已询问过目标版本
 $script:Aggressive = [bool]$Aggressive
 $script:DryRun = [bool]$DryRun
 $script:AutoConfirm = [bool]$AutoConfirm
@@ -209,10 +211,10 @@ function Test-IsAdmin {
     return $p.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
-function Test-VersionMatch {
-    param([string]$Text)
+function Test-TokenMatch {
+    param([string]$Text, [string[]]$Tokens)
     if ([string]::IsNullOrWhiteSpace($Text)) { return $false }
-    foreach ($t in $script:VersionTokens) {
+    foreach ($t in $Tokens) {
         # 短代号 X3~X8 必须用单词边界，否则 "X6" 会误匹配 "x64"、"X8" 会误匹配 "x86"
         if ($t -match '^X\d$') { $pattern = '(?i)\b' + $t + '\b' }
         elseif ($t -match '^\d{4}$') { $pattern = '(?i)(?<!\d)' + $t + '(?!\d)' }
@@ -220,6 +222,10 @@ function Test-VersionMatch {
         if ($Text -match $pattern) { return $true }
     }
     return $false
+}
+function Test-VersionMatch {
+    param([string]$Text)
+    return (Test-TokenMatch $Text $script:VersionTokens)
 }
 
 # 文件夹/注册表子项匹配：常规版本 token，或精确命中主版本号（如目录名 "27"）
@@ -302,6 +308,73 @@ function Get-CorelInstalledProducts {
         ($_.Group | Sort-Object { $_.Guid.StartsWith('_') } | Select-Object -First 1)
     })
     return @($result | Sort-Object Priority, Name)
+}
+
+# ---------- 已安装版本枚举 / 交互选择 ----------
+# 按 VERSION_INFO 逐行匹配当前机器上真实存在的版本，供交互菜单选择"只卸某一个版本"
+function Get-InstalledVersionChoices {
+    $products = @(Get-CorelInstalledProducts)
+    $choices = @()
+    foreach ($r in $VERSION_INFO) {
+        $hits = @($products | Where-Object {
+            $_.Name -match 'CorelDRAW|Photo-Paint|Corel DESIGNER' -and
+            (Test-TokenMatch ("{0} {1}" -f $_.Name, $_.Version) $r.T)
+        })
+        if ($hits.Count -gt 0) {
+            $choices += [pscustomobject]@{
+                Filter = $r.N
+                Label  = ('CorelDRAW {0}' -f $r.Y)
+                Detail = ('内部版本 {0}' -f $r.N)
+                Count  = $hits.Count
+            }
+        }
+    }
+    return @($choices | Sort-Object { [double]$_.Filter } -Descending)
+}
+
+# 切换目标版本后必须同步刷新 token 集合与主版本号，否则后续扫描仍按旧过滤条件
+function Set-TargetVersion {
+    param([string]$Filter)
+    $script:VersionFilter = $Filter
+    $script:VersionTokens = @(Get-VersionTokens $Filter)
+    $script:VersionMajor  = Get-VersionMajor $Filter
+    if ($Filter -eq 'all') {
+        Write-Info '目标版本: 全部版本（含 Shell 扩展 / 更新管理器等共享组件）'
+    } else {
+        Write-Info ("目标版本: {0}（其它版本不会被卸载或清理）" -f $Filter)
+    }
+}
+
+# 仅在检测到多个版本时才询问；单版本机器保持 'all'，以免漏掉共享组件
+function Select-TargetVersion {
+    param($Choices = $null)
+    if ($null -eq $Choices) { $Choices = @(Get-InstalledVersionChoices) }
+    $script:VersionChoices = @($Choices)
+    if ($script:VersionChoices.Count -le 1) { return }
+
+    Write-Section '选择目标版本'
+    Write-Host ("检测到 {0} 个已安装版本，请选择本次要处理的目标：" -f $script:VersionChoices.Count) -ForegroundColor Gray
+    Write-Host ''
+    for ($i = 0; $i -lt $script:VersionChoices.Count; $i++) {
+        $c = $script:VersionChoices[$i]
+        Write-Host ("  [{0}] {1,-18} {2}    {3} 个组件" -f ($i + 1), $c.Label, $c.Detail, $c.Count)
+    }
+    Write-Host '  [0] 全部版本          卸载并清理所有版本（含共享组件）'
+    Write-Host ''
+    Write-Host '  提示：直接按回车 = 全部版本' -ForegroundColor DarkGray
+
+    while ($true) {
+        $ans = Read-Host '请输入序号'
+        if ([string]::IsNullOrWhiteSpace($ans)) { $ans = '0' }
+        $ans = $ans -replace '[\[\]]', ''
+        if ($ans -eq '0') { Set-TargetVersion 'all'; return }
+        $idx = 0
+        if ([int]::TryParse($ans, [ref]$idx) -and $idx -ge 1 -and $idx -le $script:VersionChoices.Count) {
+            Set-TargetVersion $script:VersionChoices[$idx - 1].Filter
+            return
+        }
+        Write-Warn '输入无效，请输入 0 或列表中的序号。'
+    }
 }
 
 # ---------- 非 C 盘 / 自定义安装目录检测 ----------
@@ -1067,15 +1140,28 @@ function Show-AdvancedMenu {
 }
 
 function Show-Menu {
+    # 多版本共存时先让用户选目标版本；命令行已用 -Version 指定则不打扰
+    if (-not $script:VersionPrompted -and $script:VersionFilter -eq 'all') {
+        $script:VersionPrompted = $true
+        Select-TargetVersion
+    }
     while ($true) {
+        $multi = $script:VersionChoices.Count -gt 1
         Write-Host ''
         Write-Host ('=' * 56) -ForegroundColor DarkCyan
         Write-Host '         CorelDRAW 卸载与清理工具' -ForegroundColor Cyan
         Write-Host ('=' * 56) -ForegroundColor DarkCyan
+        if ($script:VersionFilter -eq 'all') {
+            Write-Host '  目标版本: 全部版本' -ForegroundColor DarkGray
+        } else {
+            Write-Host ('  目标版本: {0}（仅处理该版本）' -f $script:VersionFilter) -ForegroundColor Yellow
+        }
+        Write-Host ''
         Write-Host '  [1] 一键清理      自动完成全部卸载与清理步骤'
         Write-Host '  [2] 扫描检测      查看安装与残留，不改动系统'
         Write-Host '  [3] 清理残留      适用于已卸载后的情况'
         Write-Host '  [4] 高级选项      重装前清理、报错排错'
+        if ($multi) { Write-Host '  [5] 切换版本      只处理其中的某一个 CorelDRAW 版本' }
         Write-Host '  [0] 退出程序      关闭本工具'
         Write-Host ''
         Write-Host '  提示：直接按回车即可选择 [1]' -ForegroundColor DarkGray
@@ -1087,8 +1173,12 @@ function Show-Menu {
             '2' { Invoke-Scan }
             '3' { Invoke-Clean }
             '4' { Show-AdvancedMenu }
+            '5' {
+                if ($multi) { Select-TargetVersion }
+                else { Write-Warn '输入无效，请输入 0 - 4 之间的序号。' }
+            }
             '0' { return }
-            default { Write-Warn '输入无效，请输入 0 - 4 之间的序号。' }
+            default { Write-Warn ('输入无效，请输入 0 - {0} 之间的序号。' -f $(if ($multi) { 5 } else { 4 })) }
         }
     }
 }

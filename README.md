@@ -54,11 +54,30 @@ exe 由 **PS2EXE** 编译，**脚本以明文内嵌**（`CorelDRAW-Cleaner.exe -
 
 1. 关闭所有 Corel 程序（CorelDRAW、Photo-Paint、Corel Font Manager 等）。
 2. 双击 `以管理员身份运行.cmd`（只会出现一个蓝色 PowerShell 窗口）。
-3. 直接按回车选择 **1. 一键清理**（推荐）：自动完成扫描 → 备份 → 卸载 → 删残留 → 全盘搜索 → 清注册表。
-4. 完成后**重启电脑**，再运行一次「2. 扫描一下」确认无残留。
-5. 若 CorelDRAW 已经卸载、只想清残留，选 **3**；重装前清理和报错排错在 **4. 高级选项**里（只有 2 项）。
+3. 若检测到**多个 CorelDRAW 版本**，会先让你选目标版本（只装一个版本则直接跳过这步）。
+4. 直接按回车选择 **1. 一键清理**（推荐）：自动完成扫描 → 备份 → 卸载 → 删残留 → 全盘搜索 → 清注册表。
+5. 完成后**重启电脑**，再运行一次「2. 扫描一下」确认无残留。
+6. 若 CorelDRAW 已经卸载、只想清残留，选 **3**；重装前清理和报错排错在 **4. 高级选项**里（只有 2 项）；想换版本选 **5. 切换版本**（仅多版本共存时出现）。
 
-> 主菜单只有 4 个常用选项，高级选项只有 2 项，普通用户直接选 1 即可。需要按版本清理等进阶用法请用命令行参数（见下）。
+> 主菜单只有 4 个常用选项（多版本时多一个「切换版本」），高级选项只有 2 项，普通用户直接选 1 即可。进阶用法请用命令行参数（见下）。
+
+## 多版本共存：只卸载其中一个版本
+
+工具支持**只处理某一个版本**，其它版本的卸载项、安装目录、注册表键都保持不动。
+
+| 方式 | 操作 |
+|---|---|
+| 交互菜单 | 启动时按检测结果选序号；之后可随时用主菜单 **5. 切换版本** 更换，菜单顶部会显示「目标版本」 |
+| 命令行 | `CorelDRAW-Cleaner.exe -Mode Full -Version 2022`（也接受 `24.0` / `X8` 写法） |
+| 不指定版本 | `-Version all`（默认）：所有版本的 CorelDRAW 一起卸载，并处理 Shell 扩展 / 更新管理器等共享组件 |
+
+**执行前的判断依据**：`-Mode Scan -Version 2022` 的扫描报告里，带 `*` 的行就是本次会被处理的目标，确认无误再执行。
+
+需要注意三点：
+
+1. **共享组件只在「全部版本」时才处理**。指定单一版本时，Shell 扩展、Ghostscript、Corel Update Manager、VSTA 不会被选中（避免破坏其它版本依赖）。如果这是最后一个版本，建议卸完再用默认的「全部版本」清一次。
+2. **不要加 `-Aggressive`**：彻底模式会忽略版本过滤，把所有 Corel 残留一起删。
+3. **公共目录可能残留**：`Program Files\Corel\Shared`、`Corel\CUH` 这类无版本号的目录不会在单版本模式下去动，属于预期行为。
 
 ## 命令行用法
 
@@ -87,7 +106,7 @@ powershell.exe -ExecutionPolicy Bypass -File .\CorelDRAW-Cleaner.ps1 -Mode VCRed
 | 参数 | 取值 | 说明 |
 |---|---|---|
 | `-Mode` | `Menu`(默认) / `Scan` / `Backup` / `Uninstall` / `Clean` / `Full` / `PreInstall` / `DeepScan` / `VCRedist` | 运行模式 |
-| `-Version` | `all`(默认) 或 `13.0`/`X3`/`2017`/`24.0`/`2022`/`27.0` 等 | 版本过滤 |
+| `-Version` | `all`(默认) 或 `13.0`/`X3`/`2017`/`24.0`/`2022`/`27.0` 等 | 版本过滤；交互菜单会在多版本共存时自动询问 |
 | `-Aggressive` | 开关 | 彻底模式：匹配所有 Corel 残留（**会影响其它 Corel 产品**） |
 | `-DeepScan` | 开关 | 在一键清理中强制执行步骤 3 全盘搜索 |
 | `-DryRun` | 开关 | 预演模式，不实际删除 |
@@ -101,10 +120,10 @@ powershell.exe -ExecutionPolicy Bypass -File .\CorelDRAW-Cleaner.ps1 -Mode VCRed
 
 ```powershell
 # 一次产出 dist\CorelDRAW-Cleaner.exe + dist\CorelDRAW-Cleaner-v1.0.0.zip + dist\SHA256SUMS.txt
-powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.1.0
+powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.2.0
 
 # 只打便携包（不编译 exe）
-powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.1.0 -NoExe
+powershell -ExecutionPolicy Bypass -File .\build\Build-Release.ps1 -Version 1.2.0 -NoExe
 ```
 
 **发版流程**：改好代码 → `git tag v1.1.1` → `git push origin v1.1.1`，GitHub Actions（`windows-latest`）会自动编译 exe、打包 zip、生成校验值并创建 Release（三个附件）。也可在 Actions 页面手动 `Run workflow` 只构建不发布。
@@ -134,6 +153,7 @@ VC++ 出现在以下两种**特定场景**：
 - **预演模式**：`-DryRun` 只打印不执行。
 - **顺序正确**：Shell Extension → Ghostscript → 主程序 → 其它组件。
 - **按版本精确匹配**：支持 `27` 这种短版本目录名（新版 Corel 常在 `...\CorelDRAW Graphics Suite\27\`）。
+- **多版本定向处理**：指定版本时，卸载、残留目录、注册表都只针对该版本，其它版本的安装与配置不受影响（共享组件除外，见上）。
 - **自动去重**：`{GUID}` 与 `_{GUID}` 重复卸载项合并。
 - **任意盘符**：读取 `InstallLocation`/`DisplayIcon`/卸载命令推导真实安装路径，并枚举所有固定磁盘的常见 Corel 位置。
 - **占用文件处理**：取得所有权 + 授权管理员后重试；仍失败则通过 `MoveFileEx` 安排重启后删除。
